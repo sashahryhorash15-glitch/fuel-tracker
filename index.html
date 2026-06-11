@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Облік пального</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f5f5;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+
+  nav {
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  nav button {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    background: none;
+    font-size: 15px;
+    font-weight: 500;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+  }
+
+  nav button.active {
+    color: #1a73e8;
+    border-bottom-color: #1a73e8;
+  }
+
+  nav button:hover:not(.active) {
+    background: #f8f8f8;
+    color: #333;
+  }
+
+  .page { display: none; padding: 24px 20px; max-width: 680px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  .month-total {
+    background: #fff;
+    border-radius: 16px;
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 24px;
+    border: 1px solid #e8e8e8;
+  }
+
+  .month-label {
+    font-size: 14px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+
+  .month-number {
+    font-size: 72px;
+    font-weight: 700;
+    color: #1a73e8;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  .month-unit {
+    font-size: 24px;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  .entries-section {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e8e8e8;
+    overflow: hidden;
+  }
+
+  .entries-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #aaa;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: grid;
+    grid-template-columns: 1fr 120px 44px;
+    gap: 12px;
+  }
+
+  .entry-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 44px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 20px;
+    border-bottom: 1px solid #f8f8f8;
+  }
+
+  .entry-row:last-child { border-bottom: none; }
+
+  .entry-date input[type="date"],
+  .entry-liters input[type="number"] {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 14px;
+    color: #333;
+    background: #fafafa;
+    width: 100%;
+    font-family: inherit;
+  }
+
+  .entry-date input[type="date"]:focus,
+  .entry-liters input[type="number"]:focus {
+    outline: none;
+    border-color: #1a73e8;
+    background: #fff;
+  }
+
+  .entry-liters input[type="number"] {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a73e8;
+    text-align: right;
+  }
+
+  .entry-liters input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+  .btn-delete {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    color: #ccc;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    justify-self: center;
+  }
+
+  .btn-delete:hover { background: #fff0f0; color: #e53935; }
+
+  .add-row-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    background: none;
+    color: #1a73e8;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-top: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.1s;
+  }
+
+  .add-row-btn:hover { background: #f0f6ff; }
+
+  .history-section { display: flex; flex-direction: column; gap: 16px; }
+
+  .year-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e8e8e8;
+    overflow: hidden;
+  }
+
+  .year-header {
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .year-title { font-size: 18px; font-weight: 700; }
+
+  .year-total {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a73e8;
+  }
+
+  .year-arrow {
+    font-size: 11px;
+    color: #aaa;
+    margin-left: 10px;
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+
+  .year-card.collapsed .year-arrow { transform: rotate(-90deg); }
+  .year-card.collapsed .months-grid { display: none; }
+
+  .months-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 1px;
+    background: #f0f0f0;
+  }
+
+  .month-cell {
+    background: #fff;
+    padding: 14px 16px;
+    transition: background 0.1s;
+  }
+
+  .month-cell.clickable { cursor: pointer; }
+  .month-cell.clickable:hover { background: #f5f9ff; }
+  .month-cell.current-month { background: #f0f6ff; }
+
+  .month-cell-name {
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 4px;
+  }
+
+  .month-cell-liters {
+    font-size: 19px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  .month-cell-liters.zero { color: #ddd; font-weight: 400; font-size: 16px; }
+
+  .month-cell-unit { font-size: 11px; color: #bbb; margin-top: 1px; }
+
+  .empty-history {
+    text-align: center;
+    padding: 48px 20px;
+    color: #bbb;
+    font-size: 15px;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e8e8e8;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .detail-panel {
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 680px;
+    max-height: 75vh;
+    overflow-y: auto;
+    padding: 24px 24px 40px;
+    position: relative;
+  }
+
+  .panel-title { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .panel-total { font-size: 14px; color: #888; margin-bottom: 20px; }
+
+  .panel-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: #f0f0f0;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555;
+  }
+
+  .panel-close:hover { background: #e0e0e0; }
+
+  .panel-entry {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f5f5f5;
+    font-size: 14px;
+  }
+
+  .panel-entry:last-child { border-bottom: none; }
+  .panel-entry-date { color: #555; }
+  .panel-entry-liters { font-weight: 600; color: #1a73e8; }
+  .panel-empty { color: #bbb; text-align: center; padding: 24px 0; }
+</style>
+</head>
+<body>
+
+<nav>
+  <button class="active" onclick="showPage('home', this)">&#9650; Цей місяць</button>
+  <button onclick="showPage('history', this)">&#128200; Історія</button>
+</nav>
+
+<div id="page-home" class="page active">
+  <div class="month-total">
+    <div class="month-label" id="current-month-label"></div>
+    <div class="month-number" id="total-liters">0</div>
+    <div class="month-unit">літрів</div>
+  </div>
+
+  <div class="entries-section">
+    <div class="entries-header">
+      <span>Дата</span>
+      <span style="text-align:right">Літри</span>
+      <span></span>
+    </div>
+    <div id="rows-container"></div>
+    <button class="add-row-btn" onclick="addRow()">+ Додати рядок</button>
+  </div>
+</div>
+
+<div id="page-history" class="page">
+  <div class="history-section" id="history-container">
+    <div class="empty-history">Ще немає записів</div>
+  </div>
+</div>
+
+<div id="detail-overlay" class="overlay" style="display:none">
+  <div class="detail-panel">
+    <button class="panel-close" onclick="closeDetail()">&#x2715;</button>
+    <div class="panel-title" id="detail-title"></div>
+    <div class="panel-total" id="detail-total"></div>
+    <div id="detail-entries"></div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+
+function getData() {
+  try { return JSON.parse(localStorage.getItem('fuelData') || '[]'); } catch { return []; }
+}
+
+function saveData(d) { localStorage.setItem('fuelData', JSON.stringify(d)); }
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+function currentYM() {
+  const d = new Date();
+  return { y: d.getFullYear(), m: d.getMonth() + 1 };
+}
+
+function fmtL(v) { return (v % 1 === 0 ? v : parseFloat(v).toFixed(1)); }
+
+let rows = [];
+
+function initRows() {
+  const data = getData();
+  const { y, m } = currentYM();
+  const prefix = `${y}-${String(m).padStart(2,'0')}`;
+  const thisMonth = data.filter(e => e.date && e.date.startsWith(prefix))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  rows = [];
+  for (let i = 0; i < 10; i++) {
+    if (i < thisMonth.length) {
+      rows.push({ id: thisMonth[i].id, date: thisMonth[i].date, liters: thisMonth[i].liters });
+    } else {
+      rows.push({ id: null, date: todayStr(), liters: '' });
+    }
+  }
+  renderRows();
+}
+
+function renderRows() {
+  const c = document.getElementById('rows-container');
+  c.innerHTML = '';
+  rows.forEach((row, i) => {
+    const div = document.createElement('div');
+    div.className = 'entry-row';
+    div.innerHTML = `
+      <div class="entry-date">
+        <input type="date" value="${row.date}" onchange="updateRow(${i},'date',this.value)">
+      </div>
+      <div class="entry-liters">
+        <input type="number" min="0" step="0.1" placeholder="0.0"
+          value="${row.liters !== '' ? row.liters : ''}"
+          onchange="updateRow(${i},'liters',this.value)"
+          oninput="liveUpdate(${i},this.value)">
+      </div>
+      <button class="btn-delete" onclick="deleteRow(${i})" title="Видалити">&#x2715;</button>
+    `;
+    c.appendChild(div);
+  });
+  updateTotal();
+}
+
+function liveUpdate(i, val) {
+  rows[i].liters = val;
+  updateTotal();
+}
+
+function updateRow(i, field, value) {
+  rows[i][field] = value;
+  persistRows();
+  updateTotal();
+}
+
+function deleteRow(i) {
+  const row = rows[i];
+  if (row.id) {
+    saveData(getData().filter(e => e.id !== row.id));
+  }
+  rows.splice(i, 1);
+  renderRows();
+}
+
+function addRow() {
+  rows.push({ id: null, date: todayStr(), liters: '' });
+  renderRows();
+  setTimeout(() => {
+    const inputs = document.querySelectorAll('.entry-liters input');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }, 50);
+}
+
+function persistRows() {
+  const data = getData();
+  rows.forEach(row => {
+    const v = parseFloat(row.liters);
+    if (!row.liters || isNaN(v) || v <= 0) {
+      if (row.id) {
+        const idx = data.findIndex(e => e.id === row.id);
+        if (idx >= 0) data.splice(idx, 1);
+        row.id = null;
+      }
+      return;
+    }
+    if (row.id) {
+      const entry = data.find(e => e.id === row.id);
+      if (entry) { entry.date = row.date; entry.liters = v; }
+    } else {
+      row.id = Date.now() + Math.random();
+      data.push({ id: row.id, date: row.date, liters: v });
+    }
+  });
+  saveData(data);
+}
+
+function updateTotal() {
+  const total = rows.reduce((s, r) => s + (parseFloat(r.liters) || 0), 0);
+  document.getElementById('total-liters').textContent = fmtL(total);
+}
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'history') renderHistory();
+}
+
+function renderHistory() {
+  const data = getData();
+  const c = document.getElementById('history-container');
+  if (!data.length) {
+    c.innerHTML = '<div class="empty-history">Ще немає записів</div>';
+    return;
+  }
+
+  const byYear = {};
+  data.forEach(e => {
+    if (!e.date) return;
+    const [y, m] = e.date.split('-');
+    if (!byYear[y]) byYear[y] = {};
+    byYear[y][m] = (byYear[y][m] || 0) + (e.liters || 0);
+  });
+
+  const { y: cy, m: cm } = currentYM();
+  c.innerHTML = '';
+
+  Object.keys(byYear).sort((a,b) => b - a).forEach(year => {
+    const yearTotal = Object.values(byYear[year]).reduce((s,v) => s+v, 0);
+    const card = document.createElement('div');
+    card.className = 'year-card';
+
+    const header = document.createElement('div');
+    header.className = 'year-header';
+    header.innerHTML = `
+      <span class="year-title">${year}</span>
+      <div style="display:flex;align-items:center;gap:4px">
+        <span class="year-total">${fmtL(yearTotal)} л</span>
+        <span class="year-arrow">&#9660;</span>
+      </div>
+    `;
+    header.onclick = () => card.classList.toggle('collapsed');
+
+    const grid = document.createElement('div');
+    grid.className = 'months-grid';
+
+    for (let mi = 1; mi <= 12; mi++) {
+      const mStr = String(mi).padStart(2, '0');
+      const liters = byYear[year][mStr] || 0;
+      const isCurrent = parseInt(year) === cy && mi === cm;
+      const cell = document.createElement('div');
+      cell.className = 'month-cell' + (isCurrent ? ' current-month' : '') + (liters > 0 ? ' clickable' : '');
+      cell.innerHTML = `
+        <div class="month-cell-name">${MONTHS[mi-1]}</div>
+        <div class="month-cell-liters${liters === 0 ? ' zero' : ''}">${liters === 0 ? '—' : fmtL(liters)}</div>
+        ${liters > 0 ? '<div class="month-cell-unit">літрів</div>' : ''}
+      `;
+      if (liters > 0) cell.onclick = () => showDetail(year, mi);
+      grid.appendChild(cell);
+    }
+
+    card.appendChild(header);
+    card.appendChild(grid);
+    c.appendChild(card);
+  });
+}
+
+function showDetail(year, month) {
+  const data = getData();
+  const mStr = String(month).padStart(2, '0');
+  const prefix = `${year}-${mStr}`;
+  const entries = data.filter(e => e.date && e.date.startsWith(prefix))
+    .sort((a,b) => a.date.localeCompare(b.date));
+  const total = entries.reduce((s,e) => s + (e.liters || 0), 0);
+
+  document.getElementById('detail-title').textContent = `${MONTHS[month-1]} ${year}`;
+  document.getElementById('detail-total').textContent = `Всього: ${fmtL(total)} літрів`;
+
+  const c = document.getElementById('detail-entries');
+  c.innerHTML = entries.length
+    ? entries.map(e => {
+        const d = new Date(e.date + 'T00:00:00');
+        return `<div class="panel-entry"><span class="panel-entry-date">${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()}</span><span class="panel-entry-liters">${fmtL(e.liters)} л</span></div>`;
+      }).join('')
+    : '<div class="panel-empty">Немає записів</div>';
+
+  document.getElementById('detail-overlay').style.display = 'flex';
+}
+
+function closeDetail() {
+  document.getElementById('detail-overlay').style.display = 'none';
+}
+
+document.getElementById('detail-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('detail-overlay')) closeDetail();
+});
+
+(function init() {
+  const { y, m } = currentYM();
+  document.getElementById('current-month-label').textContent = `${MONTHS[m-1]} ${y}`;
+  initRows();
+})();
+</script>
+</body>
+</html>
